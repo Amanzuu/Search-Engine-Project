@@ -84,6 +84,7 @@ search:
   # formats: [html, csv, json, rss]
   formats:
     - html
+    - json
 
 server:
   # Is overwritten by ${SEARXNG_PORT} and ${SEARXNG_BIND_ADDRESS}
@@ -102,7 +103,7 @@ server:
   # If your instance owns a /etc/searxng/settings.yml file, then set the following
   # values there.
 
-  secret_key: "ultrasecretkey"  # Is overwritten by ${SEARXNG_SECRET}
+  secret_key: "mongodb-searxng-super-secret-2026"  # Is overwritten by ${SEARXNG_SECRET}
   # Proxy image results through SearXNG. Is overwritten by ${SEARXNG_IMAGE_PROXY}
   image_proxy: false
   # 1.0 and 1.1 are supported
@@ -189,7 +190,7 @@ outgoing:
   # point.
   pool_maxsize: 20
   # See https://www.python-httpx.org/http2/
-  enable_http2: true
+  enable_http2: false
   # uncomment below section if you want to use a custom server certificate
   # see https://www.python-httpx.org/advanced/#changing-the-verification-defaults
   # and https://www.python-httpx.org/compatibility/#ssl-configuration
@@ -210,6 +211,11 @@ outgoing:
   # Extra seconds to add in order to account for the time taken by the proxy
   #
   #  extra_proxy_timeout: 10
+  networks:
+    tor:
+      proxies:
+        all://: socks5h://tor:9050
+      using_tor_proxy: true
   #
   # uncomment below section only if you have more than one network interface
   # which can be the source of outgoing search requests
@@ -299,32 +305,40 @@ categories_as_tabs:
   social media:
 
 engines:
+  - name: mongodb
+    engine: mongodb
+    categories:
+      - general
+    paging: false
+    timeout: 2.0
+    disabled: false
+
   - name: 360search
     engine: 360search
     shortcut: 360so
     timeout: 20.0
-    disabled: true
+    disabled: false
 
   - name: 360search videos
     engine: 360search_videos
     shortcut: 360sov
-    disabled: true
+    disabled: false
 
   - name: 500px
     engine: 500px
     shortcut: "500"
-    disabled: true
+    disabled: false
     timeout: 5
 
   - name: 9gag
     engine: 9gag
     shortcut: 9g
-    disabled: true
+    disabled: false
 
   - name: acfun
     engine: acfun
     shortcut: acf
-    disabled: true
+    disabled: false
 
   - name: adobe stock
     engine: adobe_stock
@@ -334,7 +348,7 @@ engines:
     adobe_order: relevance
     adobe_content_types: ["photo", "illustration", "zip_vector", "template", "3d", "image"]
     timeout: 6
-    disabled: true
+    disabled: false
 
   - name: adobe stock video
     engine: adobe_stock
@@ -344,7 +358,7 @@ engines:
     adobe_order: relevance
     adobe_content_types: ["video"]
     timeout: 6
-    disabled: true
+    disabled: false
 
   - name: adobe stock audio
     engine: adobe_stock
@@ -354,7 +368,7 @@ engines:
     adobe_order: relevance
     adobe_content_types: ["audio"]
     timeout: 6
-    disabled: true
+    disabled: false
 
   - name: astrophysics data system
     engine: astrophysics_data_system
@@ -365,7 +379,7 @@ engines:
 
   - name: alpine linux packages
     engine: alpinelinux
-    disabled: true
+    disabled: false
     shortcut: alp
 
   - name: annas archive
@@ -375,14 +389,14 @@ engines:
       - https://annas-archive.vg
       - https://annas-archive.pk
       - https://annas-archive.gd
-    disabled: true
+    disabled: false
     shortcut: aa
     timeout: 5
 
   - name: ansa
     engine: ansa
     shortcut: ans
-    disabled: true
+    disabled: false
 
   # - name: annas articles
   #   engine: annas_archive
@@ -396,12 +410,12 @@ engines:
     engine: apkmirror
     timeout: 4.0
     shortcut: apkm
-    disabled: true
+    disabled: false
 
   - name: apple app store
     engine: apple_app_store
     shortcut: aps
-    disabled: true
+    disabled: false
 
   # Requires Tor
   - name: ahmia
@@ -425,28 +439,29 @@ engines:
     categories: it
     timeout: 6.0
     shortcut: conda
-    disabled: true
+    disabled: false
 
   - name: aol
     engine: aol
     search_type: search
     categories: [general]
     shortcut: aol
-    disabled: true
+    disabled: false
 
   - name: aol images
     engine: aol
     search_type: image
     categories: [images]
     shortcut: aoli
-    disabled: true
+    timeout: 10.0
+    disabled: false
 
   - name: aol videos
     engine: aol
     search_type: video
     categories: [videos]
     shortcut: aolv
-    disabled: true
+    disabled: false
 
   - name: arch linux wiki
     engine: archlinux
@@ -457,7 +472,7 @@ engines:
     shortcut: nixw
     base_url: https://wiki.nixos.org/
     search_type: text
-    disabled: true
+    disabled: false
     categories: [it, software wikis]
 
   - name: artic
@@ -469,7 +484,7 @@ engines:
     engine: artstation
     shortcut: as
     categories: images
-    disabled: true
+    disabled: false
 
   - name: arxiv
     engine: arxiv
@@ -494,26 +509,33 @@ engines:
     shortcut: bc
     categories: music
 
+  # Tor-probably-helps:
+  # baidu, brave, mojeek, presearch, sogou, startpage, yandex, wikiquote, wikisource
   - name: baidu
     baidu_category: general
     categories: [general]
     engine: baidu
     shortcut: bd
-    disabled: true
+    timeout: 30.0
+    network: tor
+    disabled: false
 
   - name: baidu images
     baidu_category: images
     categories: [images]
     engine: baidu
     shortcut: bdi
-    disabled: true
+    timeout: 30.0
+    disabled: false
 
   - name: baidu kaifa
     baidu_category: it
     categories: [it]
     engine: baidu
     shortcut: bdk
-    disabled: true
+    timeout: 30.0
+    network: tor
+    disabled: false
 
   - name: wikipedia
     engine: wikipedia
@@ -525,12 +547,12 @@ engines:
   - name: bilibili
     engine: bilibili
     shortcut: bil
-    disabled: true
+    disabled: false
 
   - name: bing
     engine: bing
     shortcut: bi
-    disabled: true
+    disabled: false
 
   - name: bing images
     engine: bing_images
@@ -547,7 +569,7 @@ engines:
   - name: bitchute
     engine: bitchute
     shortcut: bit
-    disabled: true
+    disabled: false
 
   - name: bitbucket
     engine: xpath
@@ -558,7 +580,7 @@ engines:
     content_xpath: //article[@class="repo-summary"]/p
     categories: [it, repos]
     timeout: 4.0
-    disabled: true
+    disabled: false
     shortcut: bb
     about:
       website: https://bitbucket.org/
@@ -571,17 +593,17 @@ engines:
   - name: boardreader
     engine: boardreader
     shortcut: boa
-    disabled: true
+    disabled: false
 
   - name: bpb
     engine: bpb
     shortcut: bpb
-    disabled: true
+    disabled: false
 
   - name: btdigg
     engine: btdigg
     shortcut: bt
-    disabled: true
+    disabled: false
 
   - name: openverse
     engine: openverse
@@ -594,17 +616,17 @@ engines:
     # We don't set language: de here because media.ccc.de is not just
     # for a German audience. It contains many English videos and many
     # German videos have English subtitles.
-    disabled: true
+    disabled: false
 
   - name: cachy os packages
     engine: cachy_os
     shortcut: cos
-    disabled: true
+    disabled: false
 
   - name: cara
     engine: cara
     shortcut: ca
-    disabled: true
+    disabled: false
 
   - name: chefkoch
     engine: chefkoch
@@ -623,7 +645,7 @@ engines:
     categories: [news]
     chinaso_category: news
     chinaso_news_source: all
-    disabled: true
+    disabled: false
     inactive: true
 
   - name: chinaso images
@@ -632,7 +654,7 @@ engines:
     shortcut: chinasoi
     categories: [images]
     chinaso_category: images
-    disabled: true
+    disabled: false
     inactive: true
 
   - name: chinaso videos
@@ -641,7 +663,7 @@ engines:
     shortcut: chinasov
     categories: [videos]
     chinaso_category: videos
-    disabled: true
+    disabled: false
     inactive: true
 
   - name: cloudflareai
@@ -672,7 +694,7 @@ engines:
     engine: crossref
     shortcut: cr
     timeout: 30
-    disabled: true
+    disabled: false
 
   - name: crowdview
     engine: json_engine
@@ -686,7 +708,7 @@ engines:
     content_query: snippet
     title_html_to_text: true
     content_html_to_text: true
-    disabled: true
+    disabled: false
     about:
       website: https://crowdview.ai/
 
@@ -694,7 +716,7 @@ engines:
     engine: yep
     shortcut: yep
     categories: general
-    disabled: true
+    disabled: false
 
   - name: currency
     engine: currency_convert
@@ -703,12 +725,12 @@ engines:
   - name: deezer
     engine: deezer
     shortcut: dz
-    disabled: true
+    disabled: false
 
   - name: destatis
     engine: destatis
     shortcut: destat
-    disabled: true
+    disabled: false
 
   - name: deviantart
     engine: deviantart
@@ -724,14 +746,14 @@ engines:
     engine: duckduckgo_definitions
     shortcut: ddd
     weight: 2
-    disabled: true
+    disabled: false
 
   # cloudflare protected
   # - name: digbt
   #   engine: digbt
   #   shortcut: dbt
   #   timeout: 6.0
-  #   disabled: true
+  #   disabled: false
 
   - name: docker hub
     engine: docker_hub
@@ -748,7 +770,7 @@ engines:
     url_query: SourceURL
     title_query: Title
     content_query: Description
-    disabled: true
+    disabled: false
     about:
       website: https://encyclosearch.org
       official_api_documentation: https://encyclosearch.org/docs/#/rest-api
@@ -767,7 +789,7 @@ engines:
     content_xpath: //dl[@class="results-list"]/dd[@class="result-details"]
     categories: []
     shortcut: ew
-    disabled: true
+    disabled: false
     about:
       website: https://www.erowid.org/
       wikidata_id: Q1430691
@@ -809,6 +831,7 @@ engines:
     categories: [images]
     ddg_category: images
     shortcut: ddi
+    timeout: 10.0
 
   - name: duckduckgo videos
     engine: duckduckgo_extra
@@ -825,25 +848,25 @@ engines:
   - name: duckduckgo weather
     engine: duckduckgo_weather
     shortcut: ddw
-    disabled: true
+    disabled: false
 
   - name: apple maps
     engine: apple_maps
     shortcut: apm
-    disabled: true
+    disabled: false
     timeout: 5.0
 
   - name: emojipedia
     engine: emojipedia
     timeout: 4.0
     shortcut: em
-    disabled: true
+    disabled: false
 
   - name: tineye
     engine: tineye
     shortcut: tin
     timeout: 9.0
-    disabled: true
+    disabled: false
 
   - name: etymonline
     engine: xpath
@@ -874,17 +897,17 @@ engines:
     engine: www1x
     shortcut: 1x
     timeout: 3.0
-    disabled: true
+    disabled: false
 
   - name: fdroid
     engine: fdroid
     shortcut: fd
-    disabled: true
+    disabled: false
 
   - name: findthatmeme
     engine: findthatmeme
     shortcut: ftm
-    disabled: true
+    disabled: false
 
   - name: flickr
     categories: images
@@ -907,7 +930,7 @@ engines:
     base_url: https://directory.fsf.org/
     search_type: title
     timeout: 5.0
-    disabled: true
+    disabled: false
     about:
       website: https://directory.fsf.org/
       wikidata_id: Q2470288
@@ -923,7 +946,7 @@ engines:
   - name: frinkiac
     engine: frinkiac
     shortcut: frk
-    disabled: true
+    disabled: false
 
   - name: fynd
     engine: xpath
@@ -942,7 +965,7 @@ engines:
     first_page_num: 0
     page_size: 10
     categories: general
-    disabled: true
+    disabled: false
     shortcut: fynd
     about:
       website: https://fynd.bot
@@ -954,12 +977,12 @@ engines:
     engine: fyyd
     shortcut: fy
     timeout: 8.0
-    disabled: true
+    disabled: false
 
   - name: geizhals
     engine: geizhals
     shortcut: geiz
-    disabled: true
+    disabled: false
 
   - name: genius
     engine: genius
@@ -978,7 +1001,7 @@ engines:
     engine: gitlab
     base_url: https://gitlab.com
     shortcut: gl
-    disabled: true
+    disabled: false
     about:
       website: https://gitlab.com/
       wikidata_id: Q16639197
@@ -1018,24 +1041,24 @@ engines:
     engine: gitea
     base_url: https://codeberg.org
     shortcut: cb
-    disabled: true
+    disabled: false
 
   - name: gitea.com
     engine: gitea
     base_url: https://gitea.com
     shortcut: gitea
-    disabled: true
+    disabled: false
 
   - name: gmx
     engine: gmx
     shortcut: gmx
-    disabled: true
+    disabled: false
 
   - name: goodreads
     engine: goodreads
     shortcut: good
     timeout: 4.0
-    disabled: true
+    disabled: false
 
   - name: google
     engine: google
@@ -1044,6 +1067,7 @@ engines:
   - name: google images
     engine: google_images
     shortcut: goi
+    timeout: 10.0
 
   - name: google news
     engine: google_news
@@ -1062,25 +1086,26 @@ engines:
     categories: [files, apps]
     shortcut: gpa
     play_categ: apps
-    disabled: true
+    disabled: false
 
   - name: google play movies
     engine: google_play
     categories: videos
     shortcut: gpm
     play_categ: movies
-    disabled: true
+    disabled: false
 
   - name: grokipedia
     engine: grokipedia
     shortcut: gp
-    disabled: true
+    disabled: false
     inactive: true
 
   - name: material icons
     engine: material_icons
     shortcut: mi
-    disabled: true
+    timeout: 10.0
+    disabled: false
 
   - name: habrahabr
     engine: xpath
@@ -1092,7 +1117,7 @@ engines:
     content_xpath: .//div[contains(@class, "article-formatted-body")]
     categories: it
     timeout: 4.0
-    disabled: true
+    disabled: false
     shortcut: habr
     about:
       website: https://habr.com/
@@ -1105,12 +1130,12 @@ engines:
   - name: hackernews
     engine: hackernews
     shortcut: hn
-    disabled: true
+    disabled: false
 
   - name: hex
     engine: hex
     shortcut: hex
-    disabled: true
+    disabled: false
     # Valid values: name inserted_at updated_at total_downloads recent_downloads
     sort_criteria: "recent_downloads"
     page_size: 10
@@ -1118,7 +1143,7 @@ engines:
   - name: crates.io
     engine: crates
     shortcut: crates
-    disabled: true
+    disabled: false
     timeout: 6.0
 
   - name: hoogle
@@ -1142,41 +1167,41 @@ engines:
   - name: il post
     engine: il_post
     shortcut: pst
-    disabled: true
+    disabled: false
 
   - name: huggingface
     engine: huggingface
     shortcut: hf
-    disabled: true
+    disabled: false
 
   - name: huggingface datasets
     huggingface_endpoint: datasets
     engine: huggingface
     shortcut: hfd
-    disabled: true
+    disabled: false
 
   - name: huggingface spaces
     huggingface_endpoint: spaces
     engine: huggingface
     shortcut: hfs
-    disabled: true
+    disabled: false
 
   - name: imdb
     engine: imdb
     shortcut: imdb
     timeout: 6.0
-    disabled: true
+    disabled: false
 
   - name: imgur
     engine: imgur
     shortcut: img
-    disabled: true
+    disabled: false
 
   - name: ina
     engine: ina
     shortcut: in
     timeout: 6.0
-    disabled: true
+    disabled: false
 
   # - name: invidious
   #   engine: invidious
@@ -1191,18 +1216,18 @@ engines:
   - name: ipernity
     engine: ipernity
     shortcut: ip
-    disabled: true
+    disabled: false
 
   - name: iqiyi
     engine: iqiyi
     shortcut: iq
-    disabled: true
+    disabled: false
 
   - name: jisho
     engine: jisho
     shortcut: js
     timeout: 3.0
-    disabled: true
+    disabled: false
 
   - name: karmasearch
     engine: karmasearch
@@ -1276,7 +1301,7 @@ engines:
     content_xpath: //td/a[1][contains(@href,"=author")]/text()
     categories: files
     timeout: 7.0
-    disabled: true
+    disabled: false
     shortcut: lg
     about:
       website: https://libgen.fun/
@@ -1290,7 +1315,7 @@ engines:
     engine: zlibrary
     shortcut: zlib
     timeout: 7.0
-    disabled: true
+    disabled: false
     # https://github.com/searxng/searxng/issues/3610
     inactive: true
 
@@ -1298,7 +1323,7 @@ engines:
     engine: loc
     shortcut: loc
     categories: images
-    disabled: true
+    disabled: false
 
   - name: libretranslate
     engine: libretranslate
@@ -1326,7 +1351,7 @@ engines:
     categories: it
     shortcut: lo
     timeout: 5.0
-    disabled: true
+    disabled: false
     about:
       website: https://lobste.rs/
       wikidata_id: Q60762874
@@ -1346,7 +1371,7 @@ engines:
     # To get an API key, please follow the instructions at
     # - https://about.marginalia-search.com/article/api/
     # api_key: ''
-    disabled: true
+    disabled: false
     inactive: true
 
   - name: mastodon users
@@ -1366,7 +1391,7 @@ engines:
   #   # https://docs.searxng.org/dev/engines/online/mrs.html
   #   # base_url: https://mrs-api-host
   #   shortcut: mtrx
-  #   disabled: true
+  #   disabled: false
 
   - name: mdn
     shortcut: mdn
@@ -1390,7 +1415,7 @@ engines:
   - name: metacpan
     engine: metacpan
     shortcut: cpan
-    disabled: true
+    disabled: false
     number_of_results: 20
 
   # https://docs.searxng.org/dev/engines/offline/search-indexer-engines.html#module-searx.engines.meilisearch
@@ -1405,7 +1430,7 @@ engines:
   - name: microsoft learn
     engine: microsoft_learn
     shortcut: msl
-    disabled: true
+    disabled: false
 
   - name: mixcloud
     engine: mixcloud
@@ -1434,29 +1459,29 @@ engines:
     # mozhi_engine: google - see https://mozhi.aryak.me for supported engines
     timeout: 4.0
     shortcut: mz
-    disabled: true
+    disabled: false
 
   - name: mwmbl
     engine: mwmbl
     # api_url: https://api.mwmbl.org
     shortcut: mwm
-    disabled: true
+    disabled: false
 
   - name: niconico
     engine: niconico
     shortcut: nico
-    disabled: true
+    disabled: false
 
   - name: npm
     engine: npm
     shortcut: npm
     timeout: 5.0
-    disabled: true
+    disabled: false
 
   - name: nyaa
     engine: nyaa
     shortcut: nt
-    disabled: true
+    disabled: false
 
   - name: mankier
     engine: json_engine
@@ -1477,12 +1502,12 @@ engines:
   - name: odysee
     engine: odysee
     shortcut: od
-    disabled: true
+    disabled: false
 
   - name: ollama
     engine: ollama
     shortcut: ollama
-    disabled: true
+    disabled: false
 
   - name: openairedatasets
     engine: json_engine
@@ -1531,25 +1556,25 @@ engines:
     # Recommended by OpenAlex: join the polite pool with an email address
     # mailto: "[email protected]"
     timeout: 5.0
-    disabled: true
+    disabled: false
 
   - name: openclipart
     engine: openclipart
     shortcut: ocl
     inactive: true
-    disabled: true
+    disabled: false
     timeout: 30
 
   - name: openlibrary
     engine: openlibrary
     shortcut: ol
     timeout: 10
-    disabled: true
+    disabled: false
 
   - name: openmeteo
     engine: open_meteo
     shortcut: om
-    disabled: true
+    disabled: false
 
   # - name: opensemanticsearch
   #   engine: opensemantic
@@ -1569,7 +1594,7 @@ engines:
     content_xpath: //li[@class="search-result"]//div[@class="search-snippet-info"]//p[@class="search-snippet"]
     categories: files
     timeout: 4.0
-    disabled: true
+    disabled: false
     shortcut: or
     about:
       website: https://openrepos.net/
@@ -1588,7 +1613,7 @@ engines:
     title_query: name
     content_query: description
     categories: [it, packages]
-    disabled: true
+    disabled: false
     timeout: 5.0
     shortcut: pack
     about:
@@ -1608,6 +1633,7 @@ engines:
   - name: pexels
     engine: pexels
     shortcut: pe
+    timeout: 10.0
 
   - name: photon
     engine: photon
@@ -1654,19 +1680,20 @@ engines:
     pixabay_type: images
     categories: images
     shortcut: pixi
-    disabled: true
+    timeout: 10.0
+    disabled: false
 
   - name: pixabay videos
     engine: pixabay
     pixabay_type: videos
     categories: videos
     shortcut: pixv
-    disabled: true
+    disabled: false
 
   - name: pixiv
     shortcut: pv
     engine: pixiv
-    disabled: true
+    disabled: false
     inactive: true
     remove_ai_images: false
     pixiv_image_proxies:
@@ -1705,38 +1732,38 @@ engines:
 
   - name: presearch
     engine: presearch
+    network: tor
     search_type: search
     categories: [general, web]
     shortcut: ps
     timeout: 4.0
-    disabled: true
+    disabled: false
 
   - name: presearch images
     engine: presearch
-    network: presearch
     search_type: images
     categories: [images, web]
-    timeout: 4.0
+    timeout: 15.0
     shortcut: psimg
-    disabled: true
+    disabled: false
 
   - name: presearch videos
     engine: presearch
-    network: presearch
+    network: tor
     search_type: videos
     categories: [general, web]
     timeout: 4.0
     shortcut: psvid
-    disabled: true
+    disabled: false
 
   - name: presearch news
     engine: presearch
-    network: presearch
+    network: tor
     search_type: news
     categories: [news, web]
     timeout: 4.0
     shortcut: psnews
-    disabled: true
+    disabled: false
 
   - name: pub.dev
     engine: xpath
@@ -1749,7 +1776,7 @@ engines:
     content_xpath: ./div/div/div[contains(@class,"packages-description")]/span
     categories: [packages, it]
     timeout: 3.0
-    disabled: true
+    disabled: false
     first_page_num: 1
     about:
       website: https://pub.dev/
@@ -1761,7 +1788,8 @@ engines:
   - name: public domain image archive
     engine: public_domain_image_archive
     shortcut: pdia
-    disabled: true
+    timeout: 10.0
+    disabled: false
 
   - name: pubmed
     engine: pubmed
@@ -1776,21 +1804,22 @@ engines:
     categories: [general]
     engine: quark
     shortcut: qk
-    disabled: true
+    disabled: false
 
   - name: quark images
     quark_category: images
     categories: [images]
     engine: quark
     shortcut: qki
-    disabled: true
+    timeout: 15.0
+    disabled: false
 
   - name: qwant
-    qwant_categ: web
+    qwant_categ: web-lite
     engine: qwant
     shortcut: qw
     categories: [general, web]
-    disabled: true
+    disabled: false
 
   - name: qwant news
     qwant_categ: news
@@ -1804,7 +1833,7 @@ engines:
     engine: qwant
     shortcut: qwi
     categories: [images, web]
-    network: qwant
+    timeout: 10.0
 
   - name: qwant videos
     qwant_categ: videos
@@ -1822,7 +1851,7 @@ engines:
   #   dl_prefix: 'https://download.example.org'
   #   timeout: 30.0
   #   categories: files
-  #   disabled: true
+  #   disabled: false
 
   # - name: recoll library reference
   #   engine: recoll
@@ -1833,7 +1862,7 @@ engines:
   #   shortcut: libr
   #   timeout: 30.0
   #   categories: files
-  #   disabled: true
+  #   disabled: false
 
   - name: radio browser
     engine: radio_browser
@@ -1843,7 +1872,7 @@ engines:
     engine: reddit
     shortcut: re
     page_size: 25
-    disabled: true
+    disabled: false
 
   - name: reuters
     engine: reuters
@@ -1854,7 +1883,7 @@ engines:
   - name: rottentomatoes
     engine: rottentomatoes
     shortcut: rt
-    disabled: true
+    disabled: false
 
   # Required dependency: valkey
   # - name: myvalkey
@@ -1871,7 +1900,7 @@ engines:
   #  - name: scanr structures
   #    shortcut: scs
   #    engine: scanr_structures
-  #    disabled: true
+  #    disabled: false
 
   - name: searchmysite
     engine: xpath
@@ -1883,14 +1912,14 @@ engines:
     url_xpath: .//a[contains(@class,'result-link')]/@href
     title_xpath: .//span[contains(@class,'result-title-txt')]/text()
     content_xpath: ./p[@id='result-hightlight']
-    disabled: true
+    disabled: false
     about:
       website: https://searchmysite.net
 
   - name: selfhst icons
     engine: selfhst
     shortcut: si
-    disabled: true
+    disabled: false
 
   - name: sepiasearch
     engine: sepiasearch
@@ -1899,22 +1928,29 @@ engines:
   - name: sogou
     engine: sogou
     shortcut: sogou
-    disabled: true
+    timeout: 30.0
+    network: tor
+    disabled: false
 
   - name: sogou images
     engine: sogou_images
     shortcut: sogoui
-    disabled: true
+    timeout: 30.0
+    disabled: false
 
   - name: sogou videos
     engine: sogou_videos
     shortcut: sogouv
-    disabled: true
+    timeout: 30.0
+    network: tor
+    disabled: false
 
   - name: sogou wechat
     engine: sogou_wechat
     shortcut: sogouw
-    disabled: true
+    timeout: 30.0
+    network: tor
+    disabled: false
 
   - name: soundcloud
     engine: soundcloud
@@ -1943,21 +1979,21 @@ engines:
     shortcut: dpy
     base_url: 'https://discuss.python.org'
     categories: [it, q&a]
-    disabled: true
+    disabled: false
 
   - name: caddy.community
     engine: discourse
     shortcut: caddy
     base_url: 'https://caddy.community'
     categories: [it, q&a]
-    disabled: true
+    disabled: false
 
   - name: pi-hole.community
     engine: discourse
     shortcut: pi
     categories: [it, q&a]
     base_url: 'https://discourse.pi-hole.net'
-    disabled: true
+    disabled: false
 
   # - name: searx
   #   engine: searx_engine
@@ -1965,7 +2001,7 @@ engines:
   #   instance_urls :
   #       - http://127.0.0.1:8888/
   #       - ...
-  #   disabled: true
+  #   disabled: false
 
   - name: semantic scholar
     engine: semantic_scholar
@@ -2000,11 +2036,13 @@ engines:
   - name: startpage
     engine: startpage
     shortcut: sp
+    network: tor
     startpage_categ: web
     categories: [general, web]
 
   - name: startpage news
     engine: startpage
+    network: tor
     startpage_categ: news
     categories: [news, web]
     shortcut: spn
@@ -2018,13 +2056,13 @@ engines:
   - name: steam
     engine: steam
     shortcut: stm
-    disabled: true
+    disabled: false
 
   - name: tokyotoshokan
     engine: tokyotoshokan
     shortcut: tt
     timeout: 6.0
-    disabled: true
+    disabled: false
 
   - name: solidtorrents
     engine: solidtorrents
@@ -2059,7 +2097,7 @@ engines:
     # (e.g. NDR, WDR, SWR, HR, ...)
     use_source_url: true
     shortcut: ts
-    disabled: true
+    disabled: false
 
   - name: tmdb
     engine: xpath
@@ -2072,7 +2110,7 @@ engines:
     title_xpath: .//div[contains(@class,"title")]//h2
     content_xpath: .//div[contains(@class,"overview")]
     shortcut: tm
-    disabled: true
+    disabled: false
 
   # Requires Tor
   - name: torch
@@ -2131,30 +2169,30 @@ engines:
 
   - name: yandex
     engine: yandex
+    network: tor
     categories: general
     search_type: web
     shortcut: yd
-    disabled: true
+    disabled: false
 
   - name: yandex images
     engine: yandex
-    network: yandex
     categories: images
     search_type: images
     shortcut: ydi
-    disabled: true
+    disabled: false
 
   - name: yandex music
     engine: yandex_music
-    network: yandex
+    network: tor
     shortcut: ydm
-    disabled: true
+    disabled: false
     # https://yandex.com/support/music/access.html
 
   - name: yahoo
     engine: yahoo
     shortcut: yh
-    disabled: true
+    disabled: false
 
   - name: yahoo news
     engine: yahoo_news
@@ -2190,7 +2228,7 @@ engines:
     content_query: Snippet
     categories: [general, web]
     shortcut: wib
-    disabled: true
+    disabled: false
     about:
       website: https://wiby.me/
 
@@ -2201,7 +2239,7 @@ engines:
     categories: [general, wikimedia]
     base_url: "https://{language}.wikibooks.org/"
     search_type: text
-    disabled: true
+    disabled: false
     about:
       website: https://www.wikibooks.org/
       wikidata_id: Q367
@@ -2223,8 +2261,9 @@ engines:
     shortcut: wq
     categories: [general, wikimedia]
     base_url: "https://{language}.wikiquote.org/"
+    network: tor
     search_type: text
-    disabled: true
+    disabled: false
     about:
       website: https://www.wikiquote.org/
       wikidata_id: Q369
@@ -2235,8 +2274,9 @@ engines:
     shortcut: ws
     categories: [general, wikimedia]
     base_url: "https://{language}.wikisource.org/"
+    network: tor
     search_type: text
-    disabled: true
+    disabled: false
     about:
       website: https://www.wikisource.org/
       wikidata_id: Q263
@@ -2247,7 +2287,7 @@ engines:
     categories: [general, science, wikimedia]
     base_url: "https://species.wikimedia.org/"
     search_type: text
-    disabled: true
+    disabled: false
     about:
       website: https://species.wikimedia.org/
       wikidata_id: Q13679
@@ -2262,6 +2302,8 @@ engines:
       website: https://www.wiktionary.org/
       wikidata_id: Q151
 
+  # Best left noisy until you have a SOCKS5 proxy:
+  # wikiversity, wikivoyage
   - name: wikiversity
     engine: mediawiki
     weight: 0.5
@@ -2269,7 +2311,7 @@ engines:
     categories: [general, wikimedia]
     base_url: "https://{language}.wikiversity.org/"
     search_type: text
-    disabled: true
+    disabled: false
     about:
       website: https://www.wikiversity.org/
       wikidata_id: Q370
@@ -2281,7 +2323,7 @@ engines:
     categories: [general, wikimedia]
     base_url: "https://{language}.wikivoyage.org/"
     search_type: text
-    disabled: true
+    disabled: false
     about:
       website: https://www.wikivoyage.org/
       wikidata_id: Q373
@@ -2313,9 +2355,9 @@ engines:
   - name: wolframalpha
     shortcut: wa
     engine: wolframalpha_noapi
-    timeout: 6.0
+    timeout: 15.0
     categories: general
-    disabled: true
+    disabled: false
 
   - name: wolframalpha_api
     # You can use the engine using the official stable API, but you need an API
@@ -2362,17 +2404,17 @@ engines:
   - name: 1337x
     engine: 1337x
     shortcut: 1337x
-    disabled: true
+    disabled: false
 
   - name: duden
     engine: duden
     shortcut: du
-    disabled: true
+    disabled: false
 
   - name: seznam
     shortcut: szn
     engine: seznam
-    disabled: true
+    disabled: false
 
   - name: deepl
     engine: deepl
@@ -2387,7 +2429,8 @@ engines:
     shortcut: mjk
     engine: mojeek
     categories: [general, web]
-    disabled: true
+    network: tor
+    disabled: false
 
   - name: mojeek images
     shortcut: mjkimg
@@ -2395,52 +2438,53 @@ engines:
     categories: [images, web]
     search_type: images
     paging: false
-    disabled: true
+    disabled: false
 
   - name: mojeek news
     shortcut: mjknews
     engine: mojeek
     categories: [news, web]
+    network: tor
     search_type: news
     paging: false
-    disabled: true
+    disabled: false
 
   - name: moviepilot
     engine: moviepilot
     shortcut: mp
-    disabled: true
+    disabled: false
 
   - name: national vulnerability database
     engine: nvd
     shortcut: nvd
-    disabled: true
+    disabled: false
 
   - name: naver
     categories: [general, web]
     engine: naver
     shortcut: nvr
-    disabled: true
+    disabled: false
 
   - name: naver images
     naver_category: images
     categories: [images]
     engine: naver
     shortcut: nvri
-    disabled: true
+    disabled: false
 
   - name: naver news
     naver_category: news
     categories: [news]
     engine: naver
     shortcut: nvrn
-    disabled: true
+    disabled: false
 
   - name: naver videos
     naver_category: videos
     categories: [videos]
     engine: naver
     shortcut: nvrv
-    disabled: true
+    disabled: false
 
   - name: rubygems
     shortcut: rbg
@@ -2454,7 +2498,7 @@ engines:
     suggestion_xpath: /html/body/main/div/div[@class="search__suggestions"]/p/a
     first_page_num: 1
     categories: [it, packages]
-    disabled: true
+    disabled: false
     about:
       website: https://rubygems.org/
       wikidata_id: Q1853420
@@ -2470,13 +2514,13 @@ engines:
     # alternatives see: https://instances.joinpeertube.org/instances
     # base_url: https://tube.4aem.com
     categories: videos
-    disabled: true
+    disabled: false
     timeout: 6.0
 
   - name: mediathekviewweb
     engine: mediathekviewweb
     shortcut: mvw
-    disabled: true
+    disabled: false
 
   - name: yacy
     # https://docs.searxng.org/dev/engines/online/yacy.html
@@ -2487,7 +2531,7 @@ engines:
     base_url:
       - https://yacy.searchlab.eu
     shortcut: ya
-    disabled: true
+    disabled: false
     # if you aren't using HTTPS for your local yacy instance disable https
     # enable_http: false
     search_mode: 'global'
@@ -2500,7 +2544,7 @@ engines:
     categories: images
     search_type: image
     shortcut: yai
-    disabled: true
+    disabled: false
     # timeout can be reduced in 'local' search mode
     timeout: 5.0
 
@@ -2510,12 +2554,12 @@ engines:
     base_url: https://rumble.com/
     paging: true
     categories: videos
-    disabled: true
+    disabled: false
 
   - name: repology
     engine: repology
     shortcut: rep
-    disabled: true
+    disabled: false
     inactive: true
 
   - name: wordnik
@@ -2528,7 +2572,7 @@ engines:
     shortcut: woxi
     categories: [dictionaries]
     timeout: 5.0
-    disabled: true
+    disabled: false
     search_url: https://synonyme.woxikon.de/synonyme/{query}.php
     url_xpath: //div[@class="upper-synonyms"]/a/@href
     content_xpath: //div[@class="synonyms-list-group"]
@@ -2546,7 +2590,7 @@ engines:
     engine: svgrepo
     shortcut: svg
     timeout: 10.0
-    disabled: true
+    disabled: false
 
   - name: tootfinder
     engine: tootfinder
@@ -2555,12 +2599,12 @@ engines:
   - name: uxwing
     engine: uxwing
     shortcut: ux
-    disabled: true
+    disabled: false
 
   - name: voidlinux
     engine: voidlinux
     shortcut: void
-    disabled: true
+    disabled: false
 
   - name: wallhaven
     engine: wallhaven
@@ -2579,7 +2623,7 @@ engines:
     title_xpath: //li//div[@class="mw-search-result-heading"]/a
     content_xpath: //li/div[@class="searchresult"]
     categories: general
-    disabled: true
+    disabled: false
     about:
       website: https://wikimini.org/
       wikidata_id: Q3568032
@@ -2593,15 +2637,20 @@ engines:
     shortcut: wttr
     timeout: 9.0
 
+  # API-required:
+  # braveapi
   - name: braveapi
     engine: braveapi
     # read https://docs.searxng.org/dev/engines/online/brave.html
     api_key: ""
     inactive: true
 
+  # Tor-probably-helps:
+  # brave (scraped endpoint; braveapi is the real production fix if you have a key)
   - name: brave
     engine: brave
     shortcut: br
+    network: tor
     time_range_support: true
     paging: true
     categories: [general, web]
@@ -2642,14 +2691,14 @@ engines:
   - name: lib.rs
     shortcut: lrs
     engine: lib_rs
-    disabled: true
+    disabled: false
 
   - name: sourcehut
     shortcut: srht
     engine: sourcehut
     # https://docs.searxng.org/dev/engines/online/sourcehut.html
     # sourcehut_sort_order: longest-active
-    disabled: true
+    disabled: false
 
   - name: bt4g
     engine: bt4g
@@ -2658,13 +2707,13 @@ engines:
   - name: pkg.go.dev
     engine: pkg_go_dev
     shortcut: pgo
-    disabled: true
+    disabled: false
 
   - name: senscritique
     engine: senscritique
     shortcut: scr
     timeout: 4.0
-    disabled: true
+    disabled: false
 
   - name: minecraft wiki
     engine: mediawiki
@@ -2673,7 +2722,7 @@ engines:
     base_url: https://minecraft.wiki/
     api_path: "api.php"
     search_type: text
-    disabled: true
+    disabled: false
     about:
       website: https://minecraft.wiki/
       wikidata_id: Q105533483
@@ -2694,7 +2743,7 @@ engines:
 #    command: ['git', 'grep', '{{QUERY}}']
 #    shortcut: gg
 #    tokens: []
-#    disabled: true
+#    disabled: false
 #    delimiter:
 #        chars: ':'
 #        keys: ['filepath', 'code']
@@ -2708,7 +2757,7 @@ engines:
 #    command: ['locate', '{{QUERY}}']
 #    shortcut: loc
 #    tokens: []
-#    disabled: true
+#    disabled: false
 #    delimiter:
 #        chars: ' '
 #        keys: ['line']
@@ -2723,7 +2772,7 @@ engines:
 #    query_type: path
 #    shortcut: fnd
 #    tokens: []
-#    disabled: true
+#    disabled: false
 #    delimiter:
 #        chars: ' '
 #        keys: ['line']
@@ -2737,7 +2786,7 @@ engines:
 #    command: ['fgrep', '{{QUERY}}']
 #    shortcut: fgr
 #    tokens: []
-#    disabled: true
+#    disabled: false
 #    delimiter:
 #        chars: ' '
 #        keys: ['line']
@@ -2751,7 +2800,7 @@ engines:
 #    command: ['grep', '{{QUERY}}']
 #    shortcut: gr
 #    tokens: []
-#    disabled: true
+#    disabled: false
 #    delimiter:
 #        chars: ' '
 #        keys: ['line']

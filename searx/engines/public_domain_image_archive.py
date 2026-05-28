@@ -90,7 +90,10 @@ def _clear_cached_api_url():
 
 
 def request(query, params):
-    params['url'] = _get_algolia_api_url()
+    try:
+        params['url'] = _get_algolia_api_url()
+    except LookupError as exc:
+        raise SearxEngineAccessDeniedException(str(exc)) from exc
     params['method'] = 'POST'
 
     request_data = {

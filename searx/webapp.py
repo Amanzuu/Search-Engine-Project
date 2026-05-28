@@ -808,6 +808,407 @@ def info(pagename, locale):
     )
 
 
+@app.route('/mongo/<collection_name>/<doc_id>', methods=['GET'])
+def mongo_document(collection_name, doc_id):
+    """Render a MongoDB-backed document page for local engine results."""
+    from searx.engines import mongodb as mongodb_engine
+
+    document = mongodb_engine.get_document(collection_name, doc_id)
+    if document is None:
+        flask.abort(404)
+
+    def format_value(value):
+        if value is None:
+            return ''
+        if isinstance(value, (str, int, float, bool)):
+            return escape(str(value))
+        return escape(json.dumps(value, ensure_ascii=False, default=str, indent=2))
+
+    title = mongodb_engine._pick_best_title(document)  # pylint: disable=protected-access
+    content = mongodb_engine._pick_best_content(document)  # pylint: disable=protected-access
+    source_url = ''
+    for field_name in ('url', 'URL', 'link', 'Link', 'source_url', 'sourceUrl', 'source'):
+        value = document.get(field_name)
+        if value and str(value).strip():
+            source_url = str(value).strip()
+            break
+
+    def first_text(*field_names):
+        for field_name in field_names:
+            value = document.get(field_name)
+            if value is not None and str(value).strip():
+                return str(value).strip()
+        return ''
+
+    published_text = first_text('published_date', 'publishedDate', 'published', 'date', 'created_at', 'createdAt')
+    updated_text = first_text('updated_date', 'updatedDate', 'updated', 'modified', 'modified_at', 'last_modified')
+
+    field_rows = []
+    for field_name, value in document.items():
+        if field_name == '_id':
+            continue
+
+        display_value = format_value(value)
+        if field_name in ('Text', 'text', 'content', 'body', 'description', 'summary'):
+            field_rows.append(
+                f"""
+                <section class="field-block field-lead">
+                    <div class="field-name">{escape(str(field_name))}</div>
+                    <div class="field-value"><pre>{display_value}</pre></div>
+                </section>
+                """
+            )
+            continue
+
+        if field_name in ('Title', 'title', 'headline', 'name', 'City', 'city'):
+            continue
+
+        field_rows.append(
+            f"""
+            <section class="field-block">
+                <div class="field-name">{escape(str(field_name))}</div>
+                <div class="field-value"><pre>{display_value}</pre></div>
+            </section>
+            """
+        )
+
+    city = mongodb_engine._pick_first_text(document, ("City", "city"))  # pylint: disable=protected-access
+
+    page = f"""
+    <!doctype html>
+    <html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{escape(title)}</title>
+        <style>
+            :root {{
+                color-scheme: dark;
+                --bg: #15161a;
+                --panel: #1f2229;
+                --panel-2: #272b34;
+                --border: #383d49;
+                --text: #eef2f7;
+                --muted: #a8afbe;
+                --link: #84aefb;
+                --accent: #74e7c2;
+                --paper: #f4efe4;
+            }}
+            body {{
+                margin: 0;
+                font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+                background: var(--bg);
+                color: var(--text);
+            }}
+            .wrap {{
+                max-width: 1160px;
+                margin: 0 auto;
+                padding: 28px 18px 48px;
+            }}
+            .crumbs {{
+                color: var(--muted);
+                font-size: 0.95rem;
+                margin-bottom: 16px;
+            }}
+            .crumbs a {{
+                color: var(--link);
+            }}
+            .masthead {{
+                display: flex;
+                align-items: baseline;
+                justify-content: space-between;
+                gap: 16px;
+                padding: 14px 18px;
+                margin-bottom: 18px;
+                border: 1px solid var(--border);
+                border-radius: 18px;
+                background:
+                    linear-gradient(90deg, rgba(132, 174, 251, 0.18), rgba(116, 231, 194, 0.08)),
+                    rgba(255, 255, 255, 0.03);
+                box-shadow: 0 16px 34px rgba(0, 0, 0, 0.18);
+            }}
+            .masthead .brand {{
+                font-family: Georgia, "Times New Roman", serif;
+                font-size: 1.25rem;
+                font-weight: 700;
+                letter-spacing: 0.03em;
+                text-transform: uppercase;
+            }}
+            .masthead .edition {{
+                color: var(--muted);
+                font-size: 0.9rem;
+            }}
+            .article-shell {{
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 320px;
+                gap: 20px;
+                align-items: start;
+            }}
+            .card {{
+                background: var(--panel);
+                border: 1px solid var(--border);
+                border-radius: 20px;
+                overflow: hidden;
+                box-shadow: 0 18px 40px rgba(0, 0, 0, 0.24);
+            }}
+            .hero {{
+                padding: 30px 30px 24px;
+                background:
+                    radial-gradient(circle at top right, rgba(110, 231, 183, 0.14), transparent 35%),
+                    linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+                border-bottom: 1px solid var(--border);
+            }}
+            h1 {{
+                margin: 0 0 10px;
+                font-family: Georgia, "Times New Roman", serif;
+                font-size: clamp(2.15rem, 4.2vw, 3.85rem);
+                line-height: 1.03;
+                letter-spacing: -0.035em;
+                max-width: 16ch;
+            }}
+            .kicker {{
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 7px 12px;
+                border: 1px solid rgba(110, 231, 183, 0.3);
+                border-radius: 999px;
+                color: var(--accent);
+                background: rgba(110, 231, 183, 0.08);
+                font-size: 0.82rem;
+                font-weight: 700;
+                letter-spacing: 0.06em;
+                text-transform: uppercase;
+                margin-bottom: 16px;
+            }}
+            .meta-row {{
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px;
+                margin: 0 0 18px;
+                color: var(--muted);
+                font-size: 0.95rem;
+            }}
+            .chip {{
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 6px 10px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.05);
+                border: 1px solid rgba(255, 255, 255, 0.06);
+            }}
+            .lead {{
+                padding: 26px 30px 10px;
+            }}
+            .summary {{
+                margin: 0;
+                color: #f3f6fb;
+                font-family: Georgia, "Times New Roman", serif;
+                font-size: 1.22rem;
+                line-height: 2;
+                white-space: pre-wrap;
+                max-width: 66ch;
+            }}
+            .source {{
+                margin-top: 14px;
+                font-size: 0.94rem;
+                color: var(--muted);
+            }}
+            .source a {{
+                color: var(--link);
+            }}
+            .fields {{
+                padding: 10px 30px 30px;
+            }}
+            .section-title {{
+                margin: 6px 0 14px;
+                font-size: 0.9rem;
+                color: var(--muted);
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+            }}
+            .field-block {{
+                margin-top: 16px;
+                padding: 16px 16px 18px;
+                background: var(--panel-2);
+                border: 1px solid rgba(255, 255, 255, 0.05);
+                border-radius: 16px;
+            }}
+            .field-lead {{
+                border-color: rgba(110, 231, 183, 0.2);
+            }}
+            .field-name {{
+                margin: 0 0 10px;
+                color: var(--accent);
+                font-size: 0.82rem;
+                font-weight: 800;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+            }}
+            .field-value {{
+                color: var(--text);
+            }}
+            .sidebar {{
+                position: sticky;
+                top: 18px;
+                background: var(--panel);
+                border: 1px solid var(--border);
+                border-radius: 20px;
+                padding: 18px;
+                box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+            }}
+            .sidebar h2 {{
+                margin: 0 0 14px;
+                font-size: 1rem;
+                color: var(--muted);
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+            }}
+            .info-row {{
+                display: grid;
+                grid-template-columns: 84px 1fr;
+                gap: 12px;
+                align-items: start;
+                padding: 12px 0;
+                border-top: 1px solid rgba(255,255,255,0.06);
+                font-size: 0.95rem;
+            }}
+            .info-row:first-of-type {{
+                border-top: 0;
+                padding-top: 0;
+            }}
+            .info-label {{
+                color: var(--muted);
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+                font-size: 0.74rem;
+                padding-top: 3px;
+            }}
+            .info-value {{
+                word-break: break-word;
+                color: var(--text);
+            }}
+            .dateline {{
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px;
+                margin-top: 14px;
+                color: var(--muted);
+                font-size: 0.92rem;
+            }}
+            .dateline span {{
+                padding-right: 10px;
+                border-right: 1px solid rgba(255,255,255,0.1);
+            }}
+            .dateline span:last-child {{
+                border-right: 0;
+                padding-right: 0;
+            }}
+            .back {{
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                color: var(--muted);
+            }}
+            pre {{
+                margin: 0;
+                white-space: pre-wrap;
+                word-break: break-word;
+                font-family: inherit;
+            }}
+            @media (max-width: 980px) {{
+                .article-shell {{
+                    grid-template-columns: 1fr;
+                }}
+                .sidebar {{
+                    position: static;
+                }}
+            }}
+            @media (max-width: 720px) {{
+                .wrap {{
+                    padding-inline: 12px;
+                }}
+                .hero, .lead, .fields {{
+                    padding-left: 18px;
+                    padding-right: 18px;
+                }}
+                .info-row {{
+                    grid-template-columns: 1fr;
+                    gap: 6px;
+                }}
+            }}
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <div class="crumbs">
+                <a class="back" href="{escape(url_for('search'))}">Back to search</a>
+            </div>
+            <div class="masthead">
+                <div class="brand">SearXNG News Desk</div>
+                <div class="edition">MongoDB-powered local article view</div>
+            </div>
+            <div class="article-shell">
+                <article class="card">
+                    <header class="hero">
+                        <div class="kicker">MongoDB News Story</div>
+                        <h1>{escape(title)}</h1>
+                        <div class="meta-row">
+                            {f'<span class="chip">{escape(city)}</span>' if city else ''}
+                            <span class="chip">Collection: {escape(collection_name)}</span>
+                            <span class="chip">Document: {escape(doc_id)}</span>
+                        </div>
+                        {f'<div class="dateline"><span>Published: {escape(published_text)}</span></div>' if published_text else ''}
+                        {f'<div class="dateline"><span>Updated: {escape(updated_text)}</span></div>' if updated_text else ''}
+                    </header>
+                    <section class="lead">
+                        <div class="section-title">Lead</div>
+                        <div class="summary">{escape(content)}</div>
+                        {f'<div class="source">Source: <a href="{escape(source_url)}" target="_blank" rel="noopener noreferrer">{escape(source_url)}</a></div>' if source_url else ''}
+                    </section>
+                    <section class="fields">
+                        <div class="section-title">Document Fields</div>
+                        {''.join(field_rows) if field_rows else '<div class="field-block"><div class="field-value">No additional fields available.</div></div>'}
+                    </section>
+                </article>
+                <aside class="sidebar">
+                    <h2>Document Snapshot</h2>
+                    <div class="info-row">
+                        <div class="info-label">Title</div>
+                        <div class="info-value">{escape(title)}</div>
+                    </div>
+                    {f'''
+                    <div class="info-row">
+                        <div class="info-label">City</div>
+                        <div class="info-value">{escape(city)}</div>
+                    </div>
+                    ''' if city else ''}
+                    <div class="info-row">
+                        <div class="info-label">Collection</div>
+                        <div class="info-value">{escape(collection_name)}</div>
+                    </div>
+                    <div class="info-row">
+                        <div class="info-label">Document</div>
+                        <div class="info-value">{escape(doc_id)}</div>
+                    </div>
+                    {f'''
+                    <div class="info-row">
+                        <div class="info-label">Source</div>
+                        <div class="info-value"><a href="{escape(source_url)}" target="_blank" rel="noopener noreferrer">{escape(source_url)}</a></div>
+                    </div>
+                    ''' if source_url else ''}
+                </aside>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+
+    return Response(page, mimetype='text/html')
+
+
 @app.route('/autocompleter', methods=['GET', 'POST'])
 def autocompleter():
     """Return autocompleter results"""

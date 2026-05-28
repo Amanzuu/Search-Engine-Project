@@ -214,8 +214,10 @@ class EngineProcessor(ABC):
         search_results: "list[Result | LegacyResult]|None",
     ):
         if getattr(threading.current_thread(), '_timeout', False):
-            # the main thread is not waiting anymore
-            self.handle_exception(result_container, 'timeout', False)
+            # The main search loop already marked this engine as timed out.
+            # Avoid reporting it twice from the worker thread after the
+            # result container has been closed.
+            return
         else:
             # check if the engine accepted the request
             if search_results is not None:

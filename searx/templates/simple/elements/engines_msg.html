@@ -6,18 +6,28 @@
   <details class="sidebar-collapsible">
     <summary class="title" id="engines_msg-title">{{ _('Response time') }}: {{ max_response_time | round(1) }} {{ _('seconds') }}</summary>
   {% endif %}
-    <table class="engine-stats" id="engines_msg-table">
-      {%- for engine_name, error_type in unresponsive_engines -%}
-      <tr>
-        <td class="engine-name">
-          <a href="{{ url_for('stats', engine=engine_name|e) }}"
-             title="{{ _('View error logs and submit a bug report') }}">
-             {{- engine_name -}}
-          </a>
-        </td>
-        <td class="response-error">{{- error_type -}}</td>
-      </tr>
-      {%- endfor -%}
+    {% for group in unresponsive_engines -%}
+    <details class="sidebar-collapsible" {% if loop.first %}open{% endif %}>
+      <summary class="title">
+        {{ group['label'] }}
+        <span class="badge">{{ group['count'] }}</span>
+      </summary>
+      <table class="engine-stats" id="engines_msg-table-{{ group['key'] }}">
+        {%- for issue in group['items'] -%}
+        <tr>
+          <td class="engine-name">
+            <a href="{{ url_for('stats', engine=issue.engine|e) }}"
+               title="{{ _('View error logs and submit a bug report') }}">
+               {{- issue.engine -}}
+            </a>
+          </td>
+          <td class="response-error">{{- issue.message -}}</td>
+        </tr>
+        {%- endfor -%}
+      </table>
+    </details>
+    {%- endfor -%}
+    <table class="engine-stats">
       {%- for engine_name, response_time in timings -%}
       <tr>
         <td class="engine-name"><a href="{{ url_for('stats', engine=engine_name|e) }}">{{ engine_name }}</a></td>

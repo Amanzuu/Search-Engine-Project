@@ -234,6 +234,8 @@ def parse_web_api(resp):
 
         mainline_items = row.get("items", [])
         for item in mainline_items:
+            if not isinstance(item, dict):
+                continue
             title = item.get("title", None)
             res_url = item.get("url", None)
 

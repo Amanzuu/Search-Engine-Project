@@ -8,9 +8,11 @@ most of the results are still in English."""
 
 import time
 import typing as t
+import json
 
 from urllib.parse import urlencode
 
+from searx.exceptions import SearxEngineAPIException
 from searx.result_types import EngineResults
 from searx.extended_types import SXNG_Response
 from searx.utils import extr, gen_useragent, html_to_text
@@ -78,12 +80,17 @@ def request(query: str, params: 'OnlineParams'):
 def response(resp: 'SXNG_Response') -> EngineResults:
     res = EngineResults()
 
-    results = resp.json()["results"]
+    try:
+        results = resp.json()["results"]
+    except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+        raise SearxEngineAPIException("Invalid response from GMX") from exc
 
     for suggestion in results.get("rs", []):
         res.add(res.types.LegacyResult({"suggestion": suggestion["t"]}))
 
-    for result in results["hits"]:
+    for result in results.get("hits", []):
+        if not result.get("u") or not result.get("t"):
+            continue
         res.add(
             res.types.MainResult(
                 url=result["u"],

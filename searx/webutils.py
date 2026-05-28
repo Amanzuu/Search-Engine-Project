@@ -10,6 +10,7 @@ import hmac
 import re
 import itertools
 import json
+from collections import OrderedDict
 from datetime import datetime, timedelta
 from typing import Iterable, List, Tuple, TYPE_CHECKING
 
@@ -66,20 +67,86 @@ exception_classname_to_text = {
     'ssl.CertificateError': ssl_cert_error_text,  # for Python 3.7
 }
 
+_NETWORK_ISSUE_TYPES = {
+    None,
+    'timeout',
+    'asyncio.TimeoutError',
+    'httpx.TimeoutException',
+    'httpx.ConnectTimeout',
+    'httpx.ReadTimeout',
+    'httpx.WriteTimeout',
+    'httpx.HTTPStatusError',
+    'httpx.ConnectError',
+    'httpx.RemoteProtocolError',
+    'httpx.LocalProtocolError',
+    'httpx.ProtocolError',
+    'httpx.ReadError',
+    'httpx.WriteError',
+    'httpx.ProxyError',
+    'ssl.SSLCertVerificationError',
+    'ssl.CertificateError',
+}
+
+_BLOCKED_ISSUE_TYPES = {
+    'searx.exceptions.SearxEngineCaptchaException',
+    'searx.exceptions.SearxEngineTooManyRequestsException',
+    'searx.exceptions.SearxEngineAccessDeniedException',
+    'searx.exceptions.SearxEngineAPIException',
+}
+
+_PARSING_ISSUE_TYPES = {
+    'searx.exceptions.SearxEngineXPathException',
+    'KeyError',
+    'json.decoder.JSONDecodeError',
+    'lxml.etree.ParserError',
+}
+
+
+def _error_bucket(error_type: str | None) -> tuple[str, str]:
+    if error_type in _BLOCKED_ISSUE_TYPES:
+        return 'blocked', gettext('Blocked or rate-limited')
+    if error_type in _NETWORK_ISSUE_TYPES:
+        return 'network', gettext('Temporary network issues')
+    if error_type in _PARSING_ISSUE_TYPES:
+        return 'parsing', gettext('Parsing issues')
+    return 'other', gettext('Other issues')
+
 
 def get_translated_errors(unresponsive_engines: "Iterable[UnresponsiveEngine]"):
-    translated_errors = []
+    grouped_errors: "OrderedDict[str, dict[str, object]]" = OrderedDict()
 
     for unresponsive_engine in unresponsive_engines:
         error_user_text = exception_classname_to_text.get(unresponsive_engine.error_type)
         if not error_user_text:
             error_user_text = exception_classname_to_text[None]
+
+        bucket_key, bucket_label = _error_bucket(unresponsive_engine.error_type)
         error_msg = gettext(error_user_text)
         if unresponsive_engine.suspended:
             error_msg = gettext('Suspended') + ': ' + error_msg
-        translated_errors.append((unresponsive_engine.engine, error_msg))
+        if bucket_key not in grouped_errors:
+            grouped_errors[bucket_key] = {
+                'key': bucket_key,
+                'label': bucket_label,
+                'items': [],
+            }
+        grouped_errors[bucket_key]['items'].append(
+            {
+                'engine': unresponsive_engine.engine,
+                'message': error_msg,
+                'error_type': unresponsive_engine.error_type or '',
+                'suspended': unresponsive_engine.suspended,
+            }
+        )
 
-    return sorted(translated_errors, key=lambda e: e[0])
+    grouped_list = list(grouped_errors.values())
+    for group in grouped_list:
+        group['items'] = sorted(group['items'], key=lambda item: item['engine'])
+        group['count'] = len(group['items'])
+
+    order = {'network': 0, 'blocked': 1, 'parsing': 2, 'other': 3}
+    grouped_list.sort(key=lambda group: order.get(group['key'], 99))
+    return grouped_list
 
 
 class CSVWriter:

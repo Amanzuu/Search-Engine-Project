@@ -5,6 +5,11 @@ from datetime import timedelta
 from urllib.parse import quote_plus, urlencode
 from dateutil import parser
 from searx.utils import gen_useragent
+from searx.exceptions import (
+    SearxEngineAccessDeniedException,
+    SearxEngineException,
+    SearxEngineTooManyRequestsException,
+)
 
 # about
 about = {
@@ -87,9 +92,22 @@ def response(resp):
     if resp.status_code == 302:
         return results
 
-    json_data = resp.json()
+    if resp.status_code == 403:
+        raise SearxEngineAccessDeniedException()
 
-    for result in json_data.get('page', {}).get('results', []):
+    if resp.status_code == 429:
+        raise SearxEngineTooManyRequestsException()
+
+    try:
+        json_data = resp.json()
+    except ValueError as exc:
+        raise SearxEngineException("Invalid response from Pixabay") from exc
+
+    page = json_data.get('page', {})
+    if not isinstance(page, dict):
+        return results
+
+    for result in page.get('results', []):
         if result['mediaType'] in ('photo', 'illustration', 'vector'):
             results.append(_image_result(result))
         elif result['mediaType'] == 'video':
